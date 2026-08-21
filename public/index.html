@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crypto Analyzer</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1020;
+        --card: #141a2e;
+        --line: #2a3354;
+        --text: #e8edf7;
+        --muted: #93a0c2;
+        --accent: #7dd3c7;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background:
+          radial-gradient(1200px 500px at 10% -10%, #1c2b55 0%, transparent 55%),
+          var(--bg);
+        color: var(--text);
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 48px 20px 64px;
+      }
+      h1 {
+        font-size: 1.8rem;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        margin: 0 0 8px;
+      }
+      .lede { color: var(--muted); line-height: 1.5; margin: 0 0 28px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 22px;
+        margin-bottom: 14px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.95rem;
+      }
+      .row:last-child { border-bottom: 0; }
+      .k { color: var(--muted); }
+      .v { text-align: right; }
+      .ok { color: var(--accent); }
+      .warn { color: #f0b429; }
+      footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Crypto Analyzer</h1>
+      <p class="lede">
+        CMC top 30 hourly with Cursor Agent (<code>auto</code>).
+        Paper wallet starts at $1000. Telegram on BUY/SELL, trading report 21:00 WIB.
+      </p>
+      <div class="card" id="status">
+        <div class="row"><span class="k">Status</span><span class="v">Loading…</span></div>
+      </div>
+      <footer>
+        Not financial advice. Directional bias from public CoinMarketCap metrics only.
+        Reports are delivered on Telegram, not on this page.
+      </footer>
+    </main>
+    <script>
+      const fmt = (iso) => {
+        if (!iso) return "—";
+        return new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          dateStyle: "medium",
+          timeStyle: "short",
+          hourCycle: "h23",
+        }).format(new Date(iso)) + " WIB";
+      };
+      fetch("/health")
+        .then((r) => r.json())
+        .then((h) => {
+          const rows = [
+            ["Service", h.ok ? '<span class="ok">online</span>' : "down"],
+            ["Job", h.busy ? h.job : "idle"],
+            ["Telegram", h.telegramConfigured ? '<span class="ok">configured</span>' : '<span class="warn">missing token</span>'],
+            ["CoinMarketCap", h.cmcConfigured ? '<span class="ok">configured</span>' : '<span class="warn">missing API key</span>'],
+            ["Paper equity", h.paper?.equity != null ? `$${Number(h.paper.equity).toFixed(2)}` : "—"],
+            ["Last hourly", fmt(h.lastHourlyAt)],
+            ["Next hourly", fmt(h.nextHourlyAt)],
+            ["Next trading report", fmt(h.nextDailyReportAt)],
+          ];
+          document.getElementById("status").innerHTML = rows
+            .map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+            .join("");
+        })
+        .catch(() => {
+          document.getElementById("status").innerHTML =
+            '<div class="row"><span class="k">Status</span><span class="v">unreachable</span></div>';
+        });
+    </script>
+  </body>
+</html>

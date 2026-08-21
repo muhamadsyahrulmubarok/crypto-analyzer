@@ -1,0 +1,3 @@
+{
+  "note": "cursor-agent reads snapshot.json from this workspace. Do not put secrets here."
+}
